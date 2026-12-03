@@ -26,6 +26,8 @@ ip.parse(varargin{:});
 for j=fields(ip.Results)'
     eval([j{1} '=ip.Results.' j{1} ';']);
 end
+% display note about MATLAB version
+disp('NOTE: this function requires MATLAB2024a or later')
 
 % set up AP, ML, DV
 if mode(sign(fiber_table.fiber_bottom_DV)) ~= DV_sign

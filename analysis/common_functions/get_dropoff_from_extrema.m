@@ -6,6 +6,8 @@
 % Inputs:
 % input_volume: interpolated volume
 % peak_def: 'max' or 'min'
+% str: str field from map_results
+% map_info: info field from map_results
 
 function output = get_dropoff_from_extrema(input_volume,peak_def,str,map_info,varargin)
 
@@ -38,17 +40,6 @@ all_ML(isnan(all_vals)) = [];
 all_DV(isnan(all_vals)) = [];
 all_AP(isnan(all_vals)) = [];
 all_vals(isnan(all_vals)) = [];
-% 
-% figure
-% subplot(1,3,1)
-% plot(all_AP,all_vals,'.k')
-% title('AP')
-% subplot(1,3,2)
-% plot(all_ML,all_vals,'.k')
-% title('ML')
-% subplot(1,3,3)
-% plot(all_DV,all_vals,'.k')
-% title('DV')
 
 % model
 tbl = table(all_vals,all_AP,all_ML,all_DV,'VariableNames',{'val','AP','ML','DV'});
@@ -63,3 +54,22 @@ output.peak_AP = peak_AP;
 output.peak_ML = peak_ML;
 output.peak_DV = peak_DV;
 output.mdl = mdl;
+
+% plot
+figure
+subplot(1,3,1)
+plot(all_AP,all_vals,'.k')
+xlabel('dist from peak')
+ylabel('change in val')
+title('AP')
+subplot(1,3,2)
+plot(all_ML,all_vals,'.k')
+xlabel('dist from peak')
+ylabel('change in val')
+title('ML')
+subplot(1,3,3)
+plot(all_DV,all_vals,'.k')
+title('DV')
+xlabel('dist from peak')
+ylabel('change in val')
+
