@@ -78,9 +78,10 @@ for t = 1:numel(trs)
             tmp = get_activity_map_interp(tr_stats.(tr).(field_of_int),fib, map_results.str.info.voxel_size,...
                 'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
                 'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
-                'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],'incl_plot_info',1);
+                'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],...
+                'dist_weighting',true,'incl_plot_info',true);
             map_results.interp.vol.(tr).(field_of_int) = tmp.vol_01.interp;	% interpolated volume (z)
-            map_results.interp.n.(tr) = tmp.vol_01.n_mice;   % #mice contrib to each voxel; only need once per
+            map_results.interp.support.(tr) = tmp.vol_01.mouse_support;   % support for each voxel
             map_results.interp.F.(tr) = tmp.vol_01.interp_F; % interpolant function; only need once per 
         end
     end
@@ -103,9 +104,10 @@ for e = 1:numel(evs)
             tmp = get_activity_map_interp(paired_tr.(ev).(field_of_int),fib, map_results.str.info.voxel_size,...
                 'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
                 'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
-                'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],'incl_plot_info',1);
+                'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],...
+                'dist_weighting',true,'incl_plot_info',true);
             map_results.interp.vol.(ev).(field_of_int) = tmp.vol_01.interp;	% interpolated volume (z)
-            map_results.interp.n.(ev) = tmp.vol_01.n_mice;   % #mice contrib to each voxel; only need once per ev
+            map_results.interp.support.(ev) = tmp.vol_01.mouse_support;   % #mice contrib to each voxel; only need once per ev
             map_results.interp.F.(ev) = tmp.vol_01.interp_F; % interpolant function; only need once per ev
         end
     end
@@ -113,7 +115,7 @@ end
 map_results.info = tmp.info;    
 save(fullfile(save_dir2,'map_results.mat'),'-struct','map_results','-v7.3')
 
-% plot smooth maps and fiber maps
+% plot smooth maps
 
         
 % % smooth maps and moran calculations

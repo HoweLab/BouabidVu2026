@@ -9,7 +9,7 @@ mice = struct2cell(structfun(@(x) x(:),coh_mice,'UniformOutput',false));
 mice = vertcat(mice{:});
 % let's use all fibers in striatum for this; can further reduce later
 fib = cohort_fib_table(data_dir,mice,'inclusion_field','in_striatum'); 
-fib2 = cohort_fib_table(data_dir,mice); 
+fib2 = cohort_fib_table(data_dir,mice); % more restricted
 
 % load corr hotspot
 save_dir1 = fullfile(data_dir,'results','1_cross_corr');
@@ -42,139 +42,189 @@ if sum(~ismember(cellfun(@(x) get_mouse_field(x),mice,'UniformOutput',false),fie
         'save_after_each_mouse',fullfile(save_dir3,'rew_cc_DA.mat')); 
     save(fullfile(save_dir3,'rew_cc_DA.mat'),'-struct','rew_cc_DA','-v7.3')
 end
-% % trial-by-trial DA vs trial-by-trial ACh peak 
-% rew_cc_ACh = load_if_exist(fullfile(save_dir3,'rew_cc_ACh.mat'));
-% if sum(~ismember(cellfun(@(x) get_mouse_field(x),mice,'UniformOutput',false),fieldnames(rew_cc_ACh)))>0
-%     disp('estimating repeated half-split ACh peak corr')
-%     rew_cc.rep_split.ACh = get_rep_split_peak_rew_cc(rew_data,'ACh',5000,...
-%         'eta_idx',-18:27,'corr_idx',0:9,'ref_idx_of_int',-9:9,'do_null',1,...
-%         'save_after_each_mouse',fullfile(save_dir3,'rew_cc_ACh.mat'));        
-%     save(fullfile(save_dir3,'rew_cc_ACh.mat'),'-struct','rew_cc_ACh','-v7.3')    
-% end
+% trial-by-trial DA vs trial-by-trial ACh peak 
+rew_cc_ACh = load_if_exist(fullfile(save_dir3,'rew_cc_ACh.mat'));
+if sum(~ismember(cellfun(@(x) get_mouse_field(x),mice,'UniformOutput',false),fieldnames(rew_cc_ACh)))>0
+    disp('estimating repeated half-split ACh peak corr')
+    rew_cc_ACh = get_rep_split_peak_rew_cc(rew_data,'ACh',5000,...
+        'eta_idx',-18:27,'corr_idx',0:9,'ref_idx_of_int',-9:9,'do_null',1,...
+        'save_after_each_mouse',fullfile(save_dir3,'rew_cc_ACh.mat'));        
+    save(fullfile(save_dir3,'rew_cc_ACh.mat'),'-struct','rew_cc_ACh','-v7.3')    
+end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 3. compile data for maps: all striatum
-if exist(fullfile(save_dir3,'map_results.mat'),'file')
-    map_results = load(fullfile(save_dir3,'map_results.mat'));
-else
-    map_results = load(fullfile(save_dir1,'map_results.mat'),'info','str'); % all str, which has sig rew resp
+% if exist(fullfile(save_dir3,'map_results.mat'),'file')
+%     map_results = load(fullfile(save_dir3,'map_results.mat'));
+% else
+    % map_results = load(fullfile(save_dir1,'map_results.mat'),'info','str'); % all str, which has sig rew resp
+    % % compile results
+    % channel_names = {'ACh','DA'};    
+    % rew_cc_results.DA = compile_rew_cc(rew_cc_DA,rew_data,fib);
+    % rew_cc_results.ACh = compile_rew_cc(rew_cc_ACh,rew_data,fib);
+    % for c = 1:numel(channel_names)
+    %     channel_name = channel_names{c};
+    %     disp(channel_name)
+    %     % ALL STRIATUM
+    %     map_results.vals.(channel_name).lag = rew_cc_results.(channel_name).lag_mode(:,1);
+    %     map_results.vals.(channel_name).r = rew_cc_results.(channel_name).r;
+    %     map_results.vals.(channel_name).sig = rew_cc_results.(channel_name).r_p<0.05;
+    %     % interp: r
+    %     disp('r')
+    %     tmp = get_activity_map_interp(map_results.vals.(channel_name).r,fib, map_results.str.info.voxel_size,...
+    %         'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
+    %         'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
+    %         'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],...
+    %         'dist_weighting',true,'incl_plot_info',true);
+    %     map_results.interp.(channel_name).vol.r = tmp.vol_01.interp;	% interpolated volume (z)
+    %     % map_results.interp.(channel_name).support = tmp.vol_01.support;   % support for each voxel
+    %     map_results.interp.(channel_name).support = tmp.vol_01.mouse_support;   % support for each voxel by mouse
+    %     map_results.interp.(channel_name).F = tmp.vol_01.interp_F; % interpolant function
+    %     % interp: lag
+    %     disp('lag')
+    %     lag_vals = map_results.vals.(channel_name).lag;
+    %     lag_vals(map_results.vals.(channel_name).sig==0) = nan;
+    %     tmp = get_activity_map_interp(lag_vals, fib, map_results.str.info.voxel_size,...
+    %         'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
+    %         'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
+    %         'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],...
+    %         'dist_weighting',true,'incl_plot_info',false);
+    %     map_results.interp.(channel_name).vol.lag = tmp.vol_01.interp;
+    %     save(fullfile(save_dir3,'map_results.mat'),'-struct','map_results')
+    % end
+% end
+
+% MORE RESTRICTED
+% if exist(fullfile(save_dir3,'map_results2.mat'),'file')
+%     map_results2 = load(fullfile(save_dir3,'map_results2.mat'));
+% else
+    map_results2 = load(fullfile(save_dir3,'map_results.mat'),'info','str','vals'); % more restricted
     % compile results
-    channel_names = {'DA'};    
-    rew_cc_results.DA = compile_rew_cc(rew_cc_DA,rew_data,fib);
-    rew_cc_results.ACh = compile_rew_cc(rew_cc_ACh,rew_data,fib);
+    channel_names = {'ACh','DA'};    
     for c = 1:numel(channel_names)
         channel_name = channel_names{c};
 
         % ALL STRIATUM
-        map_results.vals.(channel_name).lag = rew_cc_results.(channel_name).lag_mode(:,1);
-        map_results.vals.(channel_name).r = rew_cc_results.(channel_name).r;
-        map_results.vals.(channel_name).sig = rew_cc_results.(channel_name).r_p<0.05;
-        % interp: r
-        tmp = get_activity_map_interp(map_results.vals.(channel_name).r,fib, map_results.str.info.voxel_size,...
-            'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
-            'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
-            'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],'incl_plot_info',1);
-        map_results.interp.(channel_name).vol.r = tmp.vol_01.interp;	% interpolated volume (z)
-        map_results.interp.(channel_name).n = tmp.vol_01.n_mice;   % #mice contrib to each voxel; only need once per ev
-        map_results.interp.(channel_name).F = tmp.vol_01.interp_F; % interpolant function; only need once per ev
-        % interp: lag
-        lag_vals = map_results.vals.(channel_name).lag;
-        lag_vals(map_results.vals.(channel_name).sig==0) = nan;
-        tmp = get_activity_map_interp(lag_vals, fib, map_results.str.info.voxel_size,...
-            'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
-            'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
-            'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],'incl_plot_info',0);
-        map_results.interp.(channel_name).vol.lag = tmp.vol_01.interp;
-        save(fullfile(save_dir3,'map_results.mat'),'-struct','map_results')
-    end
-end
-
-% MORE RESTRICTED
-if exist(fullfile(save_dir3,'map_results2.mat'),'file')
-    map_results2 = load(fullfile(save_dir3,'map_results2.mat'));
-else
-    map_results2 = load(fullfile(save_dir1,'map_results.mat'),'info','str'); % more restricted
-    % compile results
-    channel_names = {'DA'};
-    rew_cc_results.DA = compile_rew_cc(rew_cc_DA,rew_data,fib);
-    rew_cc_results.ACh = compile_rew_cc(rew_cc_ACh,rew_data,fib);
-    for c = 1:numel(channel_names)
-        channel_name = channel_names{c};        
-        map_results2.vals.(channel_name).lag = rew_cc_results.(channel_name).lag_mode(fib.included==1,1);
-        map_results2.vals.(channel_name).r = rew_cc_results.(channel_name).r(fib.included==1);
-        map_results2.vals.(channel_name).sig = rew_cc_results.(channel_name).r_p(fib.included==1)<0.05;
+        map_results2.vals.(channel_name).lag = map_results.vals.(channel_name).lag(fib.included==1);
+        map_results2.vals.(channel_name).r = map_results2.vals.(channel_name).r(fib.included==1);
+        map_results2.vals.(channel_name).sig = map_results2.vals.(channel_name).sig(fib.included==1);
         % interp: r
         tmp = get_activity_map_interp(map_results2.vals.(channel_name).r,fib2, map_results2.str.info.voxel_size,...
             'AP_range',[min(map_results2.str.info.AP) max(map_results2.str.info.AP)],...
             'ML_range',[min(map_results2.str.info.ML) max(map_results2.str.info.ML)],...
-            'DV_range',[min(map_results2.str.info.DV) max(map_results2.str.info.DV)],'incl_plot_info',1);
+            'DV_range',[min(map_results2.str.info.DV) max(map_results2.str.info.DV)],...
+            'dist_weighting',true,'incl_plot_info',true);
         map_results2.interp.(channel_name).vol.r = tmp.vol_01.interp;	% interpolated volume (z)
-        map_results2.interp.(channel_name).n = tmp.vol_01.n_mice;   % #mice contrib to each voxel; only need once per ev
-        map_results2.interp.(channel_name).F = tmp.vol_01.interp_F; % interpolant function; only need once per ev
+        map_results2.interp.(channel_name).support = tmp.vol_01.mouse_support;   % support for each voxel
+        map_results2.interp.(channel_name).F = tmp.vol_01.interp_F; % interpolant function
         % interp: lag
         lag_vals = map_results2.vals.(channel_name).lag;
         lag_vals(map_results2.vals.(channel_name).sig==0) = nan;
         tmp = get_activity_map_interp(lag_vals, fib2, map_results2.str.info.voxel_size,...
             'AP_range',[min(map_results2.str.info.AP) max(map_results2.str.info.AP)],...
             'ML_range',[min(map_results2.str.info.ML) max(map_results2.str.info.ML)],...
-            'DV_range',[min(map_results2.str.info.DV) max(map_results2.str.info.DV)],'incl_plot_info',0);
+            'DV_range',[min(map_results2.str.info.DV) max(map_results2.str.info.DV)],...
+            'dist_weighting',true,'incl_plot_info',false);
         map_results2.interp.(channel_name).vol.lag = tmp.vol_01.interp;
         save(fullfile(save_dir3,'map_results2.mat'),'-struct','map_results2')
     end
+% end
+
+
+% let's plot
+which_map = 2; % 2 for the more restricted one
+if which_map == 1
+    results = map_results;
+else
+    results = map_results2;
 end
 
-    
-% let's plot
-channel_names = {'DA'};    
+channel_names = {'DA','ACh'};    
 for c = 1:numel(channel_names)
     channel_name = channel_names{c};
+    save_prefix = [channel_name '_' num2str(which_map)];
+    title_str = [channel_name ' \rightarrow ' channel_names{2/c}];
+
     % r
-    this_vol = map_results.interp.(channel_name).vol.r;
-    this_vol(map_results.interp.(channel_name).n<2) = nan;
-    mm = prctile(abs(this_vol(:)),99.5);
-    plot_smooth_maps(this_vol,map_results.str,'cmap_bounds',[-mm mm],'cmap_levels',[]);
-    sgtitle('Unpred Rew: DA \rightarrow ACh corr')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_r_1.png'),'png')
+    this_vol = results.interp.(channel_name).vol.r;
+    mm = prctile(abs(this_vol(:)),95);
     
+    % map with alpha
+    this_support = get_support_map(results.interp.(channel_name).support,...
+        0.25,2);
+    this_support(~results.str.striatum_mask)=nan;
+    [fig1,fig2] = plot_smooth_maps(this_vol,map_results.str,...
+        'support_map',this_support,'support_alpha_scale',.25,...
+        'cmap_bounds',[-mm mm],'cmap_levels',[],'str_fill',[.9 .9 .9]);
+    sgtitle(['Unpred Rew: ' title_str ' corr'])
+
+    % map without alpha
+    this_support = get_support_map(results.interp.(channel_name).support,...
+        0.025,2);
+    this_vol2 = nan(size(this_vol));
+    this_vol2(this_support>0) = this_vol(this_support>0);
+    [fig3,~] = plot_smooth_maps(this_vol2,map_results.str,'support_map',[],...
+        'cmap_bounds',[-mm mm],'cmap_levels',[],'str_fill',[.9 .9 .9]);
+    sgtitle(['Unpred Rew: ' title_str ' corr'])
+
+    % save
+    saveas(fig1,fullfile(save_dir3,'figs',[save_prefix '_r_alpha.png']),'png')
+    saveas(fig2,fullfile(save_dir3,'figs',[save_prefix '_supp.png']),'png')
+    saveas(fig3,fullfile(save_dir3,'figs',[save_prefix '_r.png']),'png')
+    close(fig1)
+    close(fig2)
+    close(fig3)
+
     % r contour
-    plot_smooth_maps(this_vol,map_results.str,'cmap_levels',10,'cmap_option','gray','cmap_bounds',prctile(this_vol(:),[5 95]));
-    sgtitle('Unpred Rew: DA \rightarrow ACh corr')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_rc_1.png'),'png')
-    
+    [fig4,~] = plot_smooth_maps(this_vol2,map_results.str,'cmap_levels',10,'cmap_option','gray','cmap_bounds',prctile(this_vol(:),[5 95]));
+    sgtitle(['Unpred Rew: ' title_str ' corr'])
+    saveas(fig4,fullfile(save_dir3,'figs',[save_prefix '_r_contour.png']),'png')
+    close(fig4)
+
     % lag
     this_vol = map_results.interp.(channel_name).vol.lag;
-    this_vol(map_results.interp.(channel_name).n<2) = nan;
+    this_vol2 = nan(size(this_vol));
+    this_vol2(this_support>0) = this_vol(this_support>0);
     mm = prctile(abs(this_vol(:)),99.5);
-    plot_smooth_maps(this_vol,map_results.str,'cmap_bounds',[0 9],'cmap_option','parula','cmap_levels',[]);
-    sgtitle('Unpred Rew: DA \rightarrow ACh lag')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_lag_1.png'),'png')
+    [fig5,~] = plot_smooth_maps(this_vol2,map_results.str,'cmap_bounds',[0 9],'cmap_option','parula','cmap_levels',[]);
+    sgtitle(['Unpred Rew: ' title_str ' lag'])
+    saveas(fig5,fullfile(save_dir3,'figs',[save_prefix '_lag.png']),'png')
+    close(fig5)
 end
 
-% MORE RESTRICTED
-for c = 1:numel(channel_names)
-    channel_name = channel_names{c};
-    % r
-    this_vol = map_results2.interp.(channel_name).vol.r;
-    this_vol(map_results2.interp.(channel_name).n<2) = nan;
-    mm = prctile(abs(this_vol(:)),99.5);
-    plot_smooth_maps(this_vol,map_results2.str,'cmap_bounds',[-mm mm],'cmap_levels',[]);
-    sgtitle('Unpred Rew: DA \rightarrow ACh corr')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_r_2.png'),'png')
 
-    % r contour
-    plot_smooth_maps(this_vol,map_results2.str,'cmap_levels',10,'cmap_option','gray','cmap_bounds',prctile(this_vol(:),[5 95]));
-    sgtitle('Unpred Rew: DA \rightarrow ACh corr')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_rc_2.png'),'png')
-    
-    % lag
-    this_vol = map_results2.interp.(channel_name).vol.lag;
-    this_vol(map_results2.interp.(channel_name).n<2) = nan;
-    mm = prctile(abs(this_vol(:)),99.5);
-    plot_smooth_maps(this_vol,map_results2.str,'cmap_bounds',[0 9],'cmap_option','parula','cmap_levels',[]);
-    sgtitle('Unpred Rew: DA \rightarrow ACh lag')
-    saveas(gcf,fullfile(save_dir3,'figs','DA_lag_2.png'),'png')
 
-end
+% % % 3b. actual moran, based on geometric mouse neighborhood
+% % let's do a priority order
+% [~,i_idx] = sort(cc_lags_distr.lag_gm.gm.ComponentProportion,'descend');
+% for j = 1:numel(i_idx)
+%     i = i_idx(j);
+%     if ~isfield(map_results.moran,['gmm_' num2str(i)])
+%         disp(['gmm_' num2str(i) ': calculating local Moran''s I and null distr']);
+%         neighborhood_width = map_results.moran.neighborhood.mouse_neighborhood.vox;        
+%         data = map_results.interp.(['gmm_' num2str(i)]).vol;
+%         map_results.moran.(['gmm_' num2str(i)]) = ...
+%             local_morans_I_bootstrap_null(...
+%             fib,map_results.vals.r(:,i),...
+%             map_results.str.info.voxel_size,'n_it',10000,'batch_size',1000,...
+%             'AP_range',[min(map_results.str.info.AP) max(map_results.str.info.AP)],...
+%             'ML_range',[min(map_results.str.info.ML) max(map_results.str.info.ML)],...
+%             'DV_range',[min(map_results.str.info.DV) max(map_results.str.info.DV)],...
+%             'prctiles',[95 97.5 99 99.5 99.9],'save_null',fullfile(save_dir1,['null_moran_gmm_' num2str(i) '.mat']),...
+%             'weight_matrix',ones(neighborhood_width,neighborhood_width,neighborhood_width));
+%         save(fullfile(save_dir1,'map_results.mat'),'-struct','map_results','-v7.3')
+%     end
+% end
+% % 3c. significant hotspot
+% for i = 1:numel(lag_signs)
+%     if ~isfield(map_results.moran.(['gmm_' num2str(i)]),'sig')    
+%         map_results.moran.(['gmm_' num2str(i)]) = local_morans_I_sig_moran(...
+%             map_results.moran.(['gmm_' num2str(i)]),...
+%             fullfile(save_dir1,['null_moran_gmm_' num2str(i) '.mat']),...
+%             'mask',map_results.str.striatum_mask,'generate_rand',10000);  
+%         save(fullfile(save_dir1,'map_results.mat'),'-struct','map_results','-v7.3')
+%     end
+% end
 
 % 
 % 
